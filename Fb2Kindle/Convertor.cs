@@ -41,7 +41,9 @@ namespace Fb2Kindle {
 
     private const string DropCap = "АБВГДЕЖЗИКЛМНОПРСТУФХЦЧЩШЭЮЯ"; //"АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧЩШЬЪЫЭЮЯQWERTYUIOPASDFGHJKLZXCVBNM";
     private const string NoAuthorText = "без автора";
+#if !LITE
     private const string KindleGenName = "kindlegen.exe";
+#endif
     private const long MaxUnzippedBookSize = 512L * 1024 * 1024;
     private const long MaxUnzippedArchiveSize = 2048L * 1024 * 1024;
     //optimization streams one book at a time, so archives can be larger than for conversion
@@ -70,7 +72,9 @@ namespace Fb2Kindle {
     ];
     private XElement opfFile;
     private string bookId;
+#if !LITE
     private string kindleGenPath;
+#endif
     private readonly HashSet<string> referencedImages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly AppOptions options;
 
@@ -206,9 +210,13 @@ namespace Fb2Kindle {
         if (options.Test)
           return sequenceIndex;
 
+#if LITE
+        var tmpBookPath = CreateEpub();
+#else
         var tmpBookPath = options.Epub
           ? CreateEpub()
           : CreateMobi();
+#endif
         opfFile.RemoveAll();
 
         var result = tmpBookPath != null;
@@ -761,6 +769,7 @@ namespace Fb2Kindle {
 
       return tmpBookPath;
     }
+#if !LITE
 
     private string CreateMobi() {
 
@@ -820,6 +829,7 @@ namespace Fb2Kindle {
         }
       }
     }
+#endif
 
     private static string GetVersionedPath(string filePath, string fileName = null, string fileExtension = null) {
       var versionNumber = 1;

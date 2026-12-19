@@ -10,6 +10,15 @@
     <DefineConstants>NOWINFORMS</DefineConstants>
     <ApplicationIcon>Kindle.ico</ApplicationIcon>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Lite)' == 'true'">
+    <AssemblyName>Fb2KindleLite</AssemblyName>
+    <DefineConstants>$(DefineConstants);LITE</DefineConstants>
+    <IntermediateOutputPath>obj\lite\$(Configuration)\</IntermediateOutputPath>
+    <ObfuscarConfig>obfuscar.lite.xml</ObfuscarConfig>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Lite)' != 'true'">
+    <ObfuscarConfig>obfuscar.xml</ObfuscarConfig>
+  </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <DebugType>full</DebugType>
   </PropertyGroup>
@@ -28,6 +37,8 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Fb2Kindle.css" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Lite)' != 'true'">
     <EmbeddedResource Include="kindlegen.exe" />
   </ItemGroup>
   <ItemGroup>
@@ -46,7 +57,7 @@
     <PackageReference Include="SergiyE.Common" Version="1.*" />
   </ItemGroup>
   <ItemGroup Condition=" '$(Configuration)' == 'Release' ">
-    <Content Include="obfuscar.xml">
+    <Content Include="$(ObfuscarConfig)">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
@@ -67,6 +78,6 @@
     </PackageReference>
   </ItemGroup>
   <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
-    <PostBuildEvent>$(Obfuscar) obfuscar.xml</PostBuildEvent>
+    <PostBuildEvent>$(Obfuscar) $(ObfuscarConfig)</PostBuildEvent>
   </PropertyGroup>
 </Project>

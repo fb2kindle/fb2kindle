@@ -10,6 +10,10 @@ ECHO %msbuild%
 
 if errorlevel 1 goto error
 
+@%msbuild% Fb2Kindle\Fb2Kindle.csproj /t:Rebuild /p:DebugType=None /p:Configuration=Release /p:Lite=true
+
+if errorlevel 1 goto error
+
 goto exit
 :error
 pause

@@ -22,7 +22,9 @@ namespace Fb2Kindle {
       Util.WriteLine("Available options:");
 
       Util.WriteLine("\t<path>: input .fb2/.zip file, files mask (ex: *.fb2) or folder with .fb2 files; a path without a folder is looked up in the current folder");
+#if !LITE
       Util.WriteLine("\t-epub: create file in epub format");
+#endif
       Util.WriteLine("\t-css <styles.css>: styles used in destination book");
       Util.WriteLine("\t-a: process all .fb2 books in app folder");
       Util.WriteLine("\t-r: process files in subfolders (work with -a key)");
@@ -112,12 +114,14 @@ namespace Fb2Kindle {
           }
         }
 #endif
+#if !LITE
         using (var subKey = key.CreateSubKey(@"shell\convert_mobi")) {
           subKey.SetValue("", "Convert to .mobi");
           using (var cmdKey = subKey.CreateSubKey("command")) {
             cmdKey.SetValue("", $"{baseCommand} -optimize");
           }
         }
+#endif
         using (var subKey = key.CreateSubKey(@"shell\optimize")) {
           subKey.SetValue("", "Optimize source");
           using (var cmdKey = subKey.CreateSubKey("command")) {
@@ -389,6 +393,9 @@ namespace Fb2Kindle {
             Util.WriteError("No input file");
           return;
         }
+#if LITE
+        options.Epub = true;
+#endif
         if (!string.IsNullOrWhiteSpace(options.MailTo) && !options.Epub) {
           Util.WriteLine("Send to Kindle does not accept MOBI anymore, EPUB will be created", Util.WarningColor);
           options.Epub = true;
