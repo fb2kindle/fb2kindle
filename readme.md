@@ -55,6 +55,10 @@ Fb2Kindle adds a menu to Windows Explorer, so you can convert a book or a whole 
 
 Download `Fb2Kindle.exe` from the [latest release](https://github.com/fb2kindle/fb2kindle/releases/latest). All versions are on the [releases](https://github.com/fb2kindle/fb2kindle/releases) page.
 
+### Lite version
+
+`Fb2KindleLite.exe` is a smaller build (about 200 KB instead of 1.2 MB) without the built-in KindleGen. It creates only `.epub` books: `.mobi` output, the `-epub` option and the "Convert to .mobi" menu item are not available. All other options work the same. Build it with `make.bat` (it is placed next to `Fb2Kindle.exe` in `Fb2Kindle\bin`) or with `msbuild Fb2Kindle\Fb2Kindle.csproj /p:Configuration=Release /p:Lite=true`.
+
 ## How To Use
 
 ### 1. Quick start
