@@ -7,6 +7,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Mail;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
@@ -353,6 +354,7 @@ namespace Fb2Kindle {
       if (book.Length >= 2 && (book[0] == 0 || book[1] == 0 || book[0] == 0xFF && book[1] == 0xFE || book[0] == 0xFE && book[1] == 0xFF))
         return true;
       var pos = 0;
+      var hashes = new HashSet<string>();
       while ((pos = Array.IndexOf(book, (byte)'<', pos)) >= 0) {
         pos++;
         var nameStart = pos;
@@ -378,11 +380,45 @@ namespace Fb2Kindle {
         catch (FormatException) {
           return true;
         }
+        if (!hashes.Add(ImageHash(image)))
+          return true;
         if (!ImageSize.TryGet(image, out var width, out var height) ||
             width > options.Config.OptimizeImagesWidth || height > options.Config.OptimizeImagesHeight)
           return true;
       }
       return false;
+    }
+
+    private static string ImageHash(byte[] image) {
+      using (var sha = SHA256.Create())
+        return Convert.ToBase64String(sha.ComputeHash(image));
+    }
+
+    private static int RemoveDuplicateImages(XElement book) {
+      var kept = new Dictionary<string, string>();
+      var replacements = new Dictionary<string, string>();
+      var duplicates = new List<XElement>();
+      foreach (var binEl in book.Descendants().Where(e => e.Name.LocalName == "binary")) {
+        var id = binEl.Attribute("id")?.Value;
+        var bytes = TryDecodeBase64(binEl.Value);
+        if (string.IsNullOrEmpty(id) || bytes == null)
+          continue;
+        var hash = ImageHash(bytes);
+        if (kept.TryGetValue(hash, out var keptId)) {
+          replacements[id] = keptId;
+          duplicates.Add(binEl);
+        }
+        else
+          kept[hash] = id;
+      }
+      if (duplicates.Count == 0)
+        return 0;
+      foreach (var attr in book.DescendantsAndSelf().Attributes().Where(a => a.Name.LocalName == "href"))
+        if (attr.Value.StartsWith("#") && replacements.TryGetValue(attr.Value.Substring(1), out var target))
+          attr.Value = "#" + target;
+      foreach (var binEl in duplicates)
+        binEl.Remove();
+      return duplicates.Count;
     }
 
     private static bool IsAsciiName(byte[] data, int start, int end, string name) {
@@ -1484,6 +1520,7 @@ namespace Fb2Kindle {
       if (book == null) return false;
       Util.Write("Optimizing source images...", Util.InfoColor);
       var resized = 0;
+      var removed = RemoveDuplicateImages(book);
       var warnings = new List<string>();
       foreach (var binEl in book.Descendants().Where(e => e.Name.LocalName == "binary")) {
         var imgId = binEl.Attribute("id")?.Value;
@@ -1511,18 +1548,20 @@ namespace Fb2Kindle {
       var details = new List<string>();
       if (resized > 0)
         details.Add(resized == 1 ? "1 image resized" : $"{resized} images resized");
-      else if (warnings.Count == 0)
+      if (removed > 0)
+        details.Add(removed == 1 ? "1 duplicate removed" : $"{removed} duplicates removed");
+      if (resized == 0 && removed == 0 && warnings.Count == 0)
         details.Add("no changes");
       if (warnings.Count > 0)
         details.Add(warnings.Count == 1 ? "1 image with problems" : $"{warnings.Count} images with problems");
-      if (resized > 0)
+      if (resized > 0 || removed > 0)
         Util.Write("(saved)", Util.MessageColor);
       else
         Util.Write("(skipped)", Util.WarningColor);
       Util.WriteLine(" " + string.Join(", ", details));
       foreach (var warning in warnings)
         Util.WriteLine("  " + warning, Util.WarningColor);
-      return resized > 0;
+      return resized > 0 || removed > 0;
     }
 
     private static void WriteImagesStatus(List<string> warnings) {
